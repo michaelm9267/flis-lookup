@@ -1,0 +1,1 @@
+zxing-wasm (MIT) bundles ZXing-C++ (Apache-2.0): https://github.com/zxing-cpp/zxing-cpp

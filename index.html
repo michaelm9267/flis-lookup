@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14213d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="FLIS Lookup">
+  <title>FLIS Lookup</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">FLIS Lookup</div>
+    <span class="freepill">Free · offline-ready</span>
+  </header>
+  <div id="dataBar" class="databar" role="button" tabindex="0">Loading FLIS data…</div>
+
+  <main>
+    <section id="view-search" class="view active">
+      <form id="searchForm" autocomplete="off">
+        <div class="chips" role="radiogroup" aria-label="Search type">
+          <button type="button" class="chip active" data-type="auto">Auto</button>
+          <button type="button" class="chip" data-type="nsn">NSN / NIIN</button>
+          <button type="button" class="chip" data-type="part">Part #</button>
+          <button type="button" class="chip" data-type="cage">CAGE</button>
+          <button type="button" class="chip" data-type="name">Item name</button>
+        </div>
+        <div class="searchrow">
+          <input id="q" type="search" inputmode="search" enterkeyhint="search" placeholder="NSN, NIIN, part #, CAGE, or item name" autocapitalize="characters" spellcheck="false">
+        </div>
+        <div id="suggest" class="suggest" role="listbox" aria-label="Suggestions" hidden></div>
+        <input id="fsc" class="extra hidden" type="text" inputmode="numeric" placeholder="FSC filter, optional (e.g. 5980)" maxlength="4">
+        <div class="bigbtns">
+          <button class="big primary" type="submit">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search
+          </button>
+          <button id="scanBtn" class="big" type="button">
+            <svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>Scan / Photo
+          </button>
+        </div>
+        <div id="detected" class="hint"></div>
+      </form>
+      <div id="scanInfo"></div>
+      <div id="results"></div>
+    </section>
+
+    <section id="view-history" class="view">
+      <div class="listhead"><h2>History</h2><button class="link" id="clearHistory" type="button">Clear</button></div>
+      <div id="historyList"></div>
+    </section>
+
+    <section id="view-saved" class="view">
+      <div class="listhead"><h2>Saved items</h2></div>
+      <div id="savedList"></div>
+    </section>
+
+    <section id="view-about" class="view">
+      <h2>About</h2>
+      <div class="field col">
+        <span>FLIS data</span>
+        <small id="dataInfo">Checking…</small>
+      </div>
+      <div id="updateNote" class="note hidden"></div>
+      <div class="note">
+        <b>Free, with no limits.</b> Results come from DLA's public PUB LOG FLIS data, refreshed monthly and
+        published with this app. Each search downloads only a small piece of the data, and items you have
+        looked at stay available offline. DLA leaves proprietary and service-unique data out of PUB LOG.
+      </div>
+      <div class="note">
+        <b>Search tips.</b> Type an NSN or NIIN with or without dashes, a part number with or without
+        punctuation (or just its first few characters), a 5-character CAGE code, or words from the item name.
+        History and saved items stay on this phone.
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button class="tab active" data-view="search" type="button"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</button>
+    <button class="tab" data-view="history" type="button"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>History</button>
+    <button class="tab" data-view="saved" type="button"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Saved</button>
+    <button class="tab" data-view="about" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>About</button>
+  </nav>
+
+  <div id="scanner" class="scanner" aria-modal="true" role="dialog" aria-label="Barcode scanner">
+    <video id="scanVideo" playsinline muted autoplay></video>
+    <div class="scanshade"><div id="scanFrame" class="scanframe"><span class="laser"></span></div></div>
+    <div class="scantop">
+      <button id="scanClose" class="scanctl" type="button" aria-label="Close scanner">✕</button>
+      <div class="scanright">
+        <button id="scanZoom" class="scanctl" type="button" aria-label="Zoom" hidden>1×</button>
+        <button id="scanTorch" class="scanctl" type="button" aria-label="Flashlight" hidden>
+          <svg viewBox="0 0 24 24"><path d="M9 2h6l-1 7h4l-8 13 2-9H7z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="scanbottom">
+      <p id="scanMsg"></p>
+      <div class="scanbtns">
+        <button id="scanText" class="btn scanphoto" type="button">Read text</button>
+        <label class="btn scanphoto">Photo<input id="scanPhoto" type="file" accept="image/*" capture="environment" hidden></label>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
